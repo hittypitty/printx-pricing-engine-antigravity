@@ -52,9 +52,16 @@ async function getPngDpi(file) {
  * @param {number} maxWidth - printable width for the current print technology
  * @returns {object} new image object
  */
-export function validateImageSize(img, maxWidth = MAX_PRINTABLE_WIDTH_INCHES) {
+export function validateImageSize(img, maxWidth = MAX_PRINTABLE_WIDTH_INCHES, shortSideFits = false, tolerance = 0) {
   // Unreadable images (no pixel data) — nothing to re-check
   if (!img || !img.originalWidthPx) return img;
+
+  // Sheet formats (UV DTF): a design fits when its SHORTER side fits the sheet width — it can be turned.
+  // Upload orientation picks the side closest to the 22.8" fabric roll as "width", so an 11" × 12" design
+  // arrives as width 12 / length 11; swap it so the short side is the width before checking.
+  if (shortSideFits && img.width > img.length) {
+    img = { ...img, width: img.length, length: img.width };
+  }
 
   if (img.hasTransparency === false) {
     return {
@@ -68,9 +75,10 @@ export function validateImageSize(img, maxWidth = MAX_PRINTABLE_WIDTH_INCHES) {
   }
 
   const widthSide = img.width;
+  const limit = maxWidth + tolerance;   // compare with the rounding margin, show the real sheet width in messages
 
   if (img.isOverridden) {
-    if (widthSide > maxWidth) {
+    if (widthSide > limit) {
       return {
         ...img,
         isValid: false,
@@ -82,7 +90,7 @@ export function validateImageSize(img, maxWidth = MAX_PRINTABLE_WIDTH_INCHES) {
     return { ...img, isValid: true, error: null, hasWarning: false, warning: null };
   }
 
-  if (widthSide > maxWidth) {
+  if (widthSide > limit) {
     if (img.dpiConfidence === 'high') {
       return {
         ...img,

@@ -29,6 +29,7 @@ import {
   UV_SHEET_WIDTH,
   UV_A3_LENGTH,
   UV_CUSTOM_MAX_LENGTH,
+  UV_FIT_TOLERANCE,
 } from '../config/formats.js';
 
 /**
@@ -73,7 +74,7 @@ const SIZE_TOLERANCE = 0.1; // inches — allowance when matching a design to a 
  * Groups identical sticker sizes (ignoring orientation) to pack them together.
  * Returns totalSheets = Infinity if any design cannot fit on the sheet.
  */
-export function calculateUVDTFSheets(items, sheetW, sheetH, gapIn = 0.0787) {
+export function calculateUVDTFSheets(items, sheetW, sheetH, gapIn = 0.0787, fitTolerance = UV_FIT_TOLERANCE) {
   const groups = {};
   items.forEach(item => {
     const w = Number(item.width || item.w || 0);
@@ -99,14 +100,16 @@ export function calculateUVDTFSheets(items, sheetW, sheetH, gapIn = 0.0787) {
   Object.values(groups).forEach(g => {
     const gap = gapIn; // UV: 2mm (0.0787"); Digital passes 0.2"
 
+    // A design a hair over the sheet edge (≤ 0.1", pixel / DPI rounding) still fits — same tolerance as the size checks
+    const tol = fitTolerance;
     // Option 1: Original orientation
-    const fitX1 = Math.floor((sheetW + gap) / (g.w + gap));
-    const fitY1 = Math.floor((sheetH + gap) / (g.h + gap));
+    const fitX1 = Math.floor((sheetW + gap + tol) / (g.w + gap));
+    const fitY1 = Math.floor((sheetH + gap + tol) / (g.h + gap));
     const fit1 = fitX1 * fitY1;
 
     // Option 2: Rotated 90 degrees orientation
-    const fitX2 = Math.floor((sheetW + gap) / (g.h + gap));
-    const fitY2 = Math.floor((sheetH + gap) / (g.w + gap));
+    const fitX2 = Math.floor((sheetW + gap + tol) / (g.h + gap));
+    const fitY2 = Math.floor((sheetH + gap + tol) / (g.w + gap));
     const fit2 = fitX2 * fitY2;
 
     const maxFit = Math.max(fit1, fit2);
@@ -322,6 +325,8 @@ export function calculateERPProduct(category, variant, quantity, config) {
       rate = config.formats?.FORMATS?.A3?.fixedPrice || 120;
     } else if (variant === 'H-DTF-A2') {
       rate = config.formats?.FORMATS?.A2?.fixedPrice || 250;
+    } else if (variant === 'Fusing') {
+      rate = Number(config.pricing?.FUSING_RATE) > 0 ? Number(config.pricing.FUSING_RATE) : 20;
     } else if (variant === 'Custom Inches') {
       rate = 12; // 24" width * 0.5 per sq inch
     } else if (variant === 'Meter') {
@@ -449,7 +454,9 @@ function validateAutoInputs(s, items, maxW) {
       if (!hasW || !hasH || !(w > 0) || !(h > 0)) {
         return `Size ${i + 1}: enter both width and height (greater than 0).`;
       }
-      if (w > maxW) {
+      // UV sheets: a design may be turned, so its SHORTER side must fit (with the 0.1" rounding margin)
+      const uvSheet = s.printTechnology === 'uv_dtf';
+      if (uvSheet ? Math.min(w, h) > maxW + UV_FIT_TOLERANCE : w > maxW) {
         return `Size ${i + 1}: width ${fmtIn(w)}" is too big — width must be ≤ ${maxW}".`;
       }
     }
@@ -461,7 +468,8 @@ function validateAutoInputs(s, items, maxW) {
       return 'No valid designs to price. Please upload transparent PNG files.';
     }
     const imgLimit = getImageWidthLimitFor(s.printTechnology);
-    const tooBig = items.find(img => img.width > imgLimit);
+    const uvSheet = s.printTechnology === 'uv_dtf';
+    const tooBig = items.find(img => (uvSheet ? Math.min(img.width, img.length) > imgLimit + UV_FIT_TOLERANCE : img.width > imgLimit));
     if (tooBig) {
       return `${tooBig.name || 'Design'} (${fmtIn(tooBig.width)}" × ${fmtIn(tooBig.length)}") is too big — width must be ≤ ${imgLimit}".`;
     }
@@ -521,7 +529,7 @@ function priceUVAuto(s, items, config) {
   }
 
   // Every design must fit on an A3 sheet (11" × 16") in some orientation
-  const tooBig = items.find(it => Math.min(it.width, it.length) > UV_SHEET_WIDTH + 1e-9 || Math.max(it.width, it.length) > UV_A3_LENGTH + 1e-9);
+  const tooBig = items.find(it => Math.min(it.width, it.length) > UV_SHEET_WIDTH + UV_FIT_TOLERANCE || Math.max(it.width, it.length) > UV_A3_LENGTH + UV_FIT_TOLERANCE);
   if (tooBig) {
     return {
       error: `${tooBig.name || 'Design'} (${fmtIn(tooBig.width)}" × ${fmtIn(tooBig.length)}") doesn't fit on a UV sheet. Max ${UV_SHEET_WIDTH}" × ${UV_A3_LENGTH}" (or a single ${UV_SHEET_WIDTH}" × up to ${UV_CUSTOM_MAX_LENGTH}" custom sheet).`,
@@ -725,7 +733,7 @@ function calculateDropshipQuote(s, config) {
     if (touched) {
       const err = validateAutoInputs(s, items, DIGITAL_SHEET_W);
       if (err) return buildInvalid(err, s, config);
-      const packed = calculateUVDTFSheets(items, DIGITAL_SHEET_W, DIGITAL_SHEET_H, getPackingMarginFor('digital'));
+      const packed = calculateUVDTFSheets(items, DIGITAL_SHEET_W, DIGITAL_SHEET_H, getPackingMarginFor('digital'), 0);
       if (!Number.isFinite(packed.totalSheets)) {
         return buildInvalid(`A design doesn't fit in the printable area (${DIGITAL_SHEET_W}" × ${DIGITAL_SHEET_H}"). Please reduce the size.`, s, config);
       }

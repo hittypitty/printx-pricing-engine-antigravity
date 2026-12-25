@@ -66,16 +66,14 @@ export function applyErpConfig(cfg) {
     if (Object.keys(u).length) updateConfig('uvDtfPricing', u);
   }
   if (cfg.formats && cfg.formats.FORMATS) {
+    // Only the sheet PRICES follow the ERP. Sheet/roll sizes stay as defined in this calculator,
+    // so the layout and quote match the standalone Pricing Engine exactly.
     const fm = {};
-    Object.entries(cfg.formats.FORMATS).forEach(([k, v]) => { if (v && typeof v === 'object') fm[k] = { ...v }; });
-    const f = {};
-    if (Object.keys(fm).length) f.FORMATS = fm;
-    ['ROLL_WIDTH', 'PRINTABLE_WIDTH'].forEach(k => { const v = num(cfg.formats[k]); if (v !== null) f[k] = v; });
-    if (Object.keys(f).length) updateConfig('formats', f);
+    Object.entries(cfg.formats.FORMATS).forEach(([k, v]) => { const price = v && typeof v === 'object' ? num(v.fixedPrice) : null; if (price !== null) fm[k] = { fixedPrice: price }; });
+    if (Object.keys(fm).length) updateConfig('formats', { FORMATS: fm });
   }
-  if (cfg.couriers && typeof cfg.couriers === 'object' && Object.keys(cfg.couriers).length) {
-    updateConfig('couriers', cfg.couriers);
-  }
+  // Courier rates are NOT taken from the ERP: this calculator's own courier table is the one the boss
+  // maintains (e.g. Tirupati 60, DTDC Express 160). The ERP's older table made quotes differ by Rs 10.
   if (cfg.weights) {
     const w = {};
     const per = num(cfg.weights.WEIGHT_PER_METER_KG); if (per !== null) w.WEIGHT_PER_METER_KG = per;

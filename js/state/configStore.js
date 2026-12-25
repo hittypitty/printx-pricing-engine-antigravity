@@ -12,7 +12,8 @@ import { METER_SLABS, MICRO_RATE_SQ_INCH, CONVERSION_COST, DEFAULT_DESIGN_COUNT,
 import { COURIERS } from '../config/couriers.js';
 import { WEIGHT_PER_METER_KG, UV_DTF_SHIPPING_SLABS } from '../config/weights.js';
 
-const STORAGE_KEY = 'dtf_admin_config';
+// v2: older saved copies held courier rates / sheet sizes copied from the ERP; start clean so quotes match the standalone calculator.
+const STORAGE_KEY = 'dtf_admin_config_v2';
 
 // --- Deep clone utility ---
 function deepClone(obj) {

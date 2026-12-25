@@ -13,6 +13,8 @@ export const UV_SHEET_WIDTH = 11;
 export const UV_A3_LENGTH = 16;
 export const UV_CUSTOM_MAX_LENGTH = 20;
 export const SUBLIMATION_WIDTH = 24;
+/** A design up to this much over a sheet edge still counts as fitting (rounding in pixels / DPI, e.g. 3310 px = 11.03"). */
+export const UV_FIT_TOLERANCE = 0.1;
 
 export const FORMATS = {
   A4:     { printableWidth: 11,   pricingWidth: 11,   length: 8,    fixedPrice: 70,  label: 'A4' },

@@ -9,7 +9,7 @@ import { getUVDTFWeight, getFabricWeight } from '../modules/deliveryEngine.js';
 import { calculatePackedDimensions } from '../modules/packingEngine.js';
 import { calculateQuote } from '../modules/pricingBrain.js';
 import { update, getState } from '../state/store.js';
-import { getPrintableWidthFor, getPackingMarginFor, getImageWidthLimitFor } from '../config/formats.js';
+import { getPrintableWidthFor, getPackingMarginFor, getImageWidthLimitFor, UV_FIT_TOLERANCE } from '../config/formats.js';
 import { validateImageSize } from '../modules/imageProcessor.js';
 import { lineTotal, describeOptions, isCatalogTech } from '../modules/dropshipEngine.js';
 import { calcDigital, normalizeDigital } from '../modules/digitalEngine.js';
@@ -66,7 +66,8 @@ export function onImagesUpdated(newImages) {
 
   if (newImages && newImages.length > 0) {
     // Re-check every image against the CURRENT technology's printable width
-    const images = newImages.map(img => validateImageSize(img, getImageWidthLimitFor(tech)));
+    // UV sheets are exactly 11" wide: allow a 0.1" rounding margin (same tolerance Fabric DTF uses for A3 / A4)
+    const images = newImages.map(img => validateImageSize(img, getImageWidthLimitFor(tech), isUV, isUV ? UV_FIT_TOLERANCE : 0));
 
     // Only pack images that are valid and have no unresolved size warning
     const validToPack = images.filter(img => img.isValid && (!img.hasWarning || img.isOverridden));
@@ -209,7 +210,7 @@ function onManualSizesUpdated(newSizes) {
     let allEmpty = true;
     pseudoImages.forEach(img => {
       if (img.width > 0 || img.length > 0) allEmpty = false;
-      if (img.width > printableWidth) hasInvalid = true;
+      if (isUV ? Math.min(img.width, img.length) > printableWidth + UV_FIT_TOLERANCE : img.width > printableWidth) hasInvalid = true;
       if (img.width < 0 || img.length < 0) hasInvalid = true;
     });
 

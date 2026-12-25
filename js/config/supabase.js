@@ -13,5 +13,11 @@
  * edits saved only in this browser).
  */
 
-export const SUPABASE_URL = '';
-export const SUPABASE_ANON_KEY = '';
+// When this calculator is hosted inside the PrintX ERP (same site), the ERP saves its own public
+// Supabase URL + anon key in this browser, and they are used here automatically.
+// Fill the two values below only if the calculator is hosted on its own.
+let shared = {};
+try { shared = JSON.parse(localStorage.getItem('bv_erp_supabase') || '{}') || {}; } catch (e) { shared = {}; }
+
+export const SUPABASE_URL = '' || shared.url || '';
+export const SUPABASE_ANON_KEY = '' || shared.key || '';
