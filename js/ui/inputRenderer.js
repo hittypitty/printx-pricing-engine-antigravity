@@ -143,6 +143,7 @@ function buildHTML(state) {
           <button class="btn btn-select ${isSublimation ? 'active' : ''}" data-action="set-tech" data-value="sublimation" id="tech-sublimation">🔥 Sublimation</button>
           <button class="btn btn-select ${tech === 'dropship' ? 'active' : ''}" data-action="set-tech" data-value="dropship" id="tech-dropship">🛍️ Dropship</button>
           <button class="btn btn-select ${tech === 'digital' ? 'active' : ''}" data-action="set-tech" data-value="digital" id="tech-digital">🖨️ Digital</button>
+          <button class="btn btn-select ${tech === 'ep' ? 'active' : ''}" data-action="set-tech" data-value="ep" id="tech-ep">🌟 EP Stickers</button>
         </div>
         
         <div id="uv-options-container" style="display: ${isUV ? 'block' : 'none'}; margin-top: 12px;">
@@ -156,7 +157,7 @@ function buildHTML(state) {
       </div>
     </div>
 
-    <div class="card" id="design-card" style="display: ${tech === 'dropship' ? 'none' : 'block'};">
+    <div class="card" id="design-card" style="display: ${(tech === 'dropship' || tech === 'ep') ? 'none' : 'block'};">
       <div class="card-header">
         <h2 class="card-title">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="card-icon">
@@ -189,8 +190,9 @@ function buildHTML(state) {
     </div>
     
     <div id="dropship-mount" style="display: ${(tech === 'dropship' || tech === 'digital') ? 'block' : 'none'};"></div>
+    <div id="ep-mount" style="display: ${tech === 'ep' ? 'block' : 'none'};"></div>
 
-    <div class="card" id="print-details-card" style="display: ${(tech === 'dropship' || tech === 'digital') ? 'none' : 'block'};">
+    <div class="card" id="print-details-card" style="display: ${(tech === 'dropship' || tech === 'digital' || tech === 'ep') ? 'none' : 'block'};">
       <div class="card-header">
         <h2 class="card-title">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="card-icon">
@@ -560,13 +562,16 @@ function updateDOM(container, state) {
   
   container.querySelectorAll('#tech-dropship').forEach(btn => btn.classList.toggle('active', tech === 'dropship'));
   container.querySelectorAll('#tech-digital').forEach(btn => btn.classList.toggle('active', tech === 'digital'));
+  container.querySelectorAll('#tech-ep').forEach(btn => btn.classList.toggle('active', tech === 'ep'));
   const isDropshipTech = tech === 'dropship' || tech === 'digital';
   const designCard = container.querySelector('#design-card');
   const printDetailsCard = container.querySelector('#print-details-card');
   const dropshipMount = container.querySelector('#dropship-mount');
-  if (designCard) designCard.style.display = tech === 'dropship' ? 'none' : 'block';
-  if (printDetailsCard) printDetailsCard.style.display = isDropshipTech ? 'none' : 'block';
+  const epMount = container.querySelector('#ep-mount');
+  if (designCard) designCard.style.display = (tech === 'dropship' || tech === 'ep') ? 'none' : 'block';
+  if (printDetailsCard) printDetailsCard.style.display = (isDropshipTech || tech === 'ep') ? 'none' : 'block';
   if (dropshipMount) dropshipMount.style.display = isDropshipTech ? 'block' : 'none';
+  if (epMount) epMount.style.display = tech === 'ep' ? 'block' : 'none';
 
   const uvOptions = container.querySelector('#uv-options-container');
   if (uvOptions) uvOptions.style.display = isUV ? 'block' : 'none';
@@ -862,6 +867,20 @@ function updateDOM(container, state) {
   const cartList = container.querySelector('#cart-items-list');
   if (cartList && state.cart) {
     cartList.innerHTML = state.cart.map(item => {
+      if (item.printTechnology === 'ep') {
+        return `
+        <div class="cart-item">
+          <div class="cart-item-details">
+            <div class="cart-item-title">EP Stickers — ${escapeHtml(item.epColour || item.variant)}</div>
+            <div class="cart-item-sub">
+              <span>Qty: ${item.quantity} sheets (A4)</span>
+              <span>•</span>
+              <span>Price: ₹${Math.ceil(item.printCost)}</span>
+            </div>
+          </div>
+          <button class="btn btn-icon" data-action="remove-cart-item" data-id="${item.id}" style="width: 36px; height: 36px; min-height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; color: #ef4444; border: 1px solid #fecaca; background: #fef2f2; border-radius: 8px; flex-shrink: 0; cursor: pointer; transition: all var(--transition-fast);">✕</button>
+        </div>`;
+      }
       if (item.printTechnology === 'dropship' || item.printTechnology === 'digital') {
         return `
         <div class="cart-item">

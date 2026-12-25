@@ -360,5 +360,67 @@ test('Digital: shows how many designs fit on one sheet — 2×2 on 11×17 die-cu
   assert.equal(q.stickersPerSheet, 35);
 });
 
+// ---------------- EP Stickers (Metallic Ink Transfer) — PrintX rate card ----------------
+const ep = await import('../js/modules/epEngine.js');
+
+test('EP Gold: 1st sheet ₹1000, every extra ₹800', () => {
+  assert.equal(ep.calcEP('Gold', 1).subtotal, 1000);
+  assert.equal(ep.calcEP('Gold', 2).subtotal, 1800);
+  assert.equal(ep.calcEP('Gold', 5).subtotal, 4200);
+  assert.equal(ep.calcEP('Gold', 10).subtotal, 8200);
+});
+
+test('EP Silver: 1st sheet ₹850, every extra ₹650', () => {
+  assert.equal(ep.calcEP('Silver', 1).subtotal, 850);
+  assert.equal(ep.calcEP('Silver', 2).subtotal, 1500);
+  assert.equal(ep.calcEP('Silver', 5).subtotal, 3450);
+});
+
+test('EP Rose Gold: ₹800 / sheet, compulsory 4 sheets', () => {
+  const one = ep.calcEP('Rose Gold', 1);
+  assert.equal(one.sheets, 4); assert.equal(one.subtotal, 3200); assert.equal(one.raisedToMin, true);
+  assert.equal(ep.calcEP('Rose Gold', 3).subtotal, 3200);
+  assert.equal(ep.calcEP('Rose Gold', 4).subtotal, 3200);
+  assert.equal(ep.calcEP('Rose Gold', 4).raisedToMin, false);
+  assert.equal(ep.calcEP('Rose Gold', 6).subtotal, 4800);
+});
+
+test('EP: bad sheet input counts as 1 sheet', () => {
+  assert.equal(ep.calcEP('Gold', 0).subtotal, 1000);
+  assert.equal(ep.calcEP('Silver', '').subtotal, 850);
+  assert.equal(ep.calcEP('Gold', 2.7).sheets, 2);
+});
+
+test('EP quote: pickup total + quote text (A4 11×8, 7-10 days, GST extra)', () => {
+  const q = calculateQuote({ ...base, printTechnology: 'ep', ep: { colour: 'Gold', qty: 3, weight: 0.1 } }, config);
+  assert.equal(q.isValid, true);
+  assert.equal(q.printCost, 2600);
+  assert.equal(q.finalTotal, 2600);
+  assert.match(q.quoteText, /EP Stickers — Gold/);
+  assert.match(q.quoteText, /A4 \(11" × 8"\)/);
+  assert.match(q.quoteText, /7-10 working days/);
+  assert.match(q.quoteText, /GST extra/);
+  assert.match(q.quoteText, /Final Total: ₹2600/);
+});
+
+test('EP quote: Rose Gold 2 sheets is charged as 4 = ₹3200; GST add = +18%', () => {
+  const q = calculateQuote({ ...base, printTechnology: 'ep', gstMode: 'add', ep: { colour: 'Rose Gold', qty: 2, weight: 0.1 } }, config);
+  assert.equal(q.printCost, 3200);
+  assert.equal(q.finalTotal, Math.ceil(3200 * 1.18));
+  assert.doesNotMatch(q.quoteText, /GST extra/);
+});
+
+test('EP in cart: mixes with other items, product cost adds up', () => {
+  const cart = [
+    { id: '1', printTechnology: 'ep', variant: 'EP Stickers – Silver', epColour: 'Silver', format: 'EP Stickers', isSheetFormat: true, quantity: 2, rate: 750, printCost: 1500, digitalLines: ep.calcEP('Silver', 2).lines, conversionCost: 0, conversions: [], totalMeters: 0, totalSqInches: 0, weight: 0.1 },
+    { id: '2', printTechnology: 'ep', variant: 'EP Stickers – Rose Gold', epColour: 'Rose Gold', format: 'EP Stickers', isSheetFormat: true, quantity: 4, rate: 800, printCost: 3200, digitalLines: ep.calcEP('Rose Gold', 4).lines, conversionCost: 0, conversions: [], totalMeters: 0, totalSqInches: 0, weight: 0.1 },
+  ];
+  const q = calculateQuote({ ...base, printTechnology: 'ep', ep: { colour: 'Gold', qty: 1 }, cart }, config);
+  assert.equal(q.printCost, 4700);
+  assert.equal(q.finalTotal, 4700);
+  assert.match(q.quoteText, /EP \(Metallic Ink Transfer\) stickers/);
+  assert.match(q.quoteText, /Rose Gold/);
+});
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);

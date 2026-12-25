@@ -6,6 +6,7 @@
 import { init as initHeader } from './ui/header.js';
 import { init as initInput } from './ui/inputRenderer.js';
 import { init as initDropship } from './ui/dropshipPanel.js';
+import { init as initEP } from './ui/epPanel.js';
 import { init as initShipCalc } from './ui/shippingCalculator.js';
 import { init as initOutput } from './ui/outputRenderer.js';
 import { init as initQuote } from './ui/quoteRenderer.js';
@@ -23,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initHeader(document.getElementById('app-header'));
   initInput(document.getElementById('app-inputs'));
   initDropship(document.getElementById('dropship-mount'));
+  initEP(document.getElementById('ep-mount'));
   initShipCalc(document.getElementById('shipcalc-mount'), prefill.calc);
   showErpBanner(prefill.info);
   initOutput(document.getElementById('app-outputs'));

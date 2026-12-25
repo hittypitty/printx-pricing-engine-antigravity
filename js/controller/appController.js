@@ -13,6 +13,7 @@ import { getPrintableWidthFor, getPackingMarginFor, getImageWidthLimitFor, UV_FI
 import { validateImageSize } from '../modules/imageProcessor.js';
 import { lineTotal, describeOptions, isCatalogTech } from '../modules/dropshipEngine.js';
 import { calcDigital, normalizeDigital } from '../modules/digitalEngine.js';
+import { calcEP, findEPColour } from '../modules/epEngine.js';
 
 /**
  * Full recalculation pipeline. Called on any input change.
@@ -306,8 +307,10 @@ export function setUvPrintType(type) {
 /** Update the current Dropship selection (partial) and recalculate. */
 export function updateDropship(partial) {
   const s = getState();
-  const key = s.printTechnology === 'digital' ? 'digital' : 'dropship';
+  const key = s.printTechnology === 'digital' ? 'digital' : (s.printTechnology === 'ep' ? 'ep' : 'dropship');
   const merged = { ...s[key], ...partial };
+  // EP Rose Gold: never below its compulsory minimum sheets
+  if (key === 'ep') { const c = findEPColour(merged.colour); merged.colour = c.key; if (c.minSheets && (Number(merged.qty) || 0) < c.minSheets) merged.qty = c.minSheets; }
   // Turning die-cut off also drops the automatic file setting (it can still be ticked on its own)
   if (key === 'digital' && partial.dieCut === false && partial.fileSetting === undefined) merged.fileSetting = false;
   // Hand cut replaces die-cut, and (unlike die-cut) does not bring file setting along
@@ -316,8 +319,40 @@ export function updateDropship(partial) {
   recalculate();
 }
 
+function addEPToCart() {
+  const s = getState();
+  const ep = s.ep || {};
+  const r = calcEP(ep.colour, ep.qty);
+  const cartItem = {
+    id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+    printTechnology: 'ep',
+    variant: r.variant,
+    epColour: r.colour,
+    options: r.options,
+    format: 'EP Stickers',
+    isSheetFormat: true,
+    quantity: r.sheets,
+    rate: r.rate,
+    printCost: r.subtotal,
+    digitalLines: r.lines,
+    conversionCost: 0,
+    conversionBreakdown: '',
+    conversions: [],
+    totalMeters: 0,
+    totalSqInches: 0,
+    length: 0,
+    pricingWidth: 0,
+    designCount: 0,
+    weight: Math.max(0, Number(ep.weight) || 0),
+  };
+  const c = findEPColour(r.colour);
+  update({ cart: [...(s.cart || []), cartItem], ep: { ...ep, qty: c.minSheets || 1 } });
+  recalculate();
+}
+
 function addDropshipToCart() {
   const s = getState();
+  if (s.printTechnology === 'ep') { addEPToCart(); return; }
   const key = s.printTechnology === 'digital' ? 'digital' : 'dropship';
   const d = s[key];
   const sheets = key === 'digital' && s.autoSheets ? s.autoSheets : d.qty;

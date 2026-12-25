@@ -802,6 +802,6 @@ input[type="number"] {
 /* Print Technology: 3 + 2 equal-width layout */
 .tech-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-sm, 8px); }
 .tech-grid .btn-select { grid-column: span 2; width: 100%; padding-left: 8px; padding-right: 8px; white-space: nowrap; justify-content: center; text-align: center; }
-.tech-grid .btn-select:nth-child(n+4) { grid-column: span 3; }
+.tech-grid .btn-select:nth-child(n+4) { grid-column: span 2; }
 @media (max-width: 480px) { .tech-grid { flex-direction: initial; } .tech-grid .btn-select { font-size: 13px; } }
 .sc-refresh { margin-left: auto; }

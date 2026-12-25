@@ -9,7 +9,7 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // Digital Printing: every price line, GST and the total, shown inside Decision & Calculation
 function digitalBreakdownHTML(state) {
   const d = state.digitalSummary;
-  if (!d || state.printTechnology !== 'digital' || (state.cart && state.cart.length > 0)) return '';
+  if (!d || (state.printTechnology !== 'digital' && state.printTechnology !== 'ep') || (state.cart && state.cart.length > 0)) return '';
   const row = (label, val, cls = '') => `<div class="ds-line ${cls}"><span>${esc(label)}</span><span>${val}</span></div>`;
   const rows = d.lines.map(l => row(l.label, l.amount ? '₹' + fmt(l.amount) : esc(l.note || 'Included'))).join('');
   let gst = '';
@@ -40,17 +40,18 @@ function buildHTML(state) {
   const isUVAuto = (state.printTechnology === 'uv_dtf' && (state.inputMode === 'image' || state.inputMode === 'manual-size')) || (state.printTechnology === 'digital' && state.autoSheets > 0);
   
   const hasCart = state.cart && state.cart.length > 0;
-  const isDropship = state.printTechnology === 'dropship' || state.printTechnology === 'digital';
+  const isDropship = state.printTechnology === 'dropship' || state.printTechnology === 'digital' || state.printTechnology === 'ep';
   const metricLabelText = hasCart
     ? 'Items in Cart'
     : (isUVAuto ? 'Sheets Required' : (state.isSheetFormat ? 'Quantity' : 'Total Running'));
   const metricValueText = hasCart
     ? `${state.cart.length} item(s)`
-    : (isUVAuto && state.printTechnology === 'digital' ? `${state.autoSheets} sheets` : isDropship ? `${state.dropshipQty || 0} ${state.printTechnology === 'digital' ? 'sheets' : 'pcs'}` : (isUVAuto ? `${state.quantity} sheets` : (state.isSheetFormat ? state.quantity + ' pcs' : state.totalMeters.toFixed(3) + 'm')));
+    : (isUVAuto && state.printTechnology === 'digital' ? `${state.autoSheets} sheets` : isDropship ? `${state.dropshipQty || 0} ${state.printTechnology === 'dropship' ? 'pcs' : 'sheets'}` : (isUVAuto ? `${state.quantity} sheets` : (state.isSheetFormat ? state.quantity + ' pcs' : state.totalMeters.toFixed(3) + 'm')));
   const isAuto = state.inputMode === 'image' || state.inputMode === 'manual-size';
   const metricSubText = hasCart
     ? `${state.cart.reduce((sum, item) => sum + (item.isSheetFormat ? item.quantity : 1), 0)} items total`
     : (isUVAuto && state.printTechnology === 'digital' ? `${state.stickersPerSheet || 0} pcs / sheet · @ ₹${state.dropshipRate || 0} / sheet`
+      : state.printTechnology === 'ep' ? `${(state.ep && state.ep.colour) || 'Gold'} · A4 (11" × 8")`
       : isDropship
       ? '@ ₹' + (state.dropshipRate || 0) + (state.printTechnology === 'digital' ? ' / sheet' : ' / pc')
       : isAuto
@@ -138,7 +139,7 @@ function updateDOM(container, state) {
   const isUVAuto = (state.printTechnology === 'uv_dtf' && (state.inputMode === 'image' || state.inputMode === 'manual-size')) || (state.printTechnology === 'digital' && state.autoSheets > 0);
   
   const hasCart = state.cart && state.cart.length > 0;
-  const isDropship = state.printTechnology === 'dropship' || state.printTechnology === 'digital';
+  const isDropship = state.printTechnology === 'dropship' || state.printTechnology === 'digital' || state.printTechnology === 'ep';
 
   // KPI blocks
   const metricLabel = container.querySelector('#kpi-metric-label');
@@ -152,13 +153,13 @@ function updateDOM(container, state) {
   if (metricValue) {
     metricValue.textContent = hasCart
       ? `${state.cart.length} item(s)`
-      : (isUVAuto && state.printTechnology === 'digital' ? `${state.autoSheets} sheets` : isDropship ? `${state.dropshipQty || 0} ${state.printTechnology === 'digital' ? 'sheets' : 'pcs'}` : (isUVAuto ? `${state.quantity} sheets` : (state.isSheetFormat ? state.quantity + ' pcs' : state.totalMeters.toFixed(3) + 'm')));
+      : (isUVAuto && state.printTechnology === 'digital' ? `${state.autoSheets} sheets` : isDropship ? `${state.dropshipQty || 0} ${state.printTechnology === 'dropship' ? 'pcs' : 'sheets'}` : (isUVAuto ? `${state.quantity} sheets` : (state.isSheetFormat ? state.quantity + ' pcs' : state.totalMeters.toFixed(3) + 'm')));
   }
   if (metricSub) {
     const isAuto = state.inputMode === 'image' || state.inputMode === 'manual-size';
     metricSub.textContent = hasCart
       ? `${state.cart.reduce((sum, item) => sum + (item.isSheetFormat ? item.quantity : 1), 0)} items total`
-      : (isUVAuto && state.printTechnology === 'digital' ? `${state.stickersPerSheet || 0} pcs / sheet · @ ₹${state.dropshipRate || 0} / sheet` : isDropship ? '@ ₹' + (state.dropshipRate || 0) + (state.printTechnology === 'digital' ? ' / sheet' : ' / pc') : isAuto
+      : (isUVAuto && state.printTechnology === 'digital' ? `${state.stickersPerSheet || 0} pcs / sheet · @ ₹${state.dropshipRate || 0} / sheet` : state.printTechnology === 'ep' ? `${(state.ep && state.ep.colour) || 'Gold'} · A4 (11" × 8")` : isDropship ? '@ ₹' + (state.dropshipRate || 0) + (state.printTechnology === 'digital' ? ' / sheet' : ' / pc') : isAuto
           ? (state.printTechnology === 'uv_dtf'
               ? `${state.stickersPerSheet || 0} pcs / sheet`
               : `${state.stickersPerSheet || 0} pcs / meter`
@@ -223,7 +224,7 @@ function updateDOM(container, state) {
   // Effective rate sub-text
   const bRate = container.querySelector('#breakdown-effective-rate');
   if (bRate) {
-    const isCat = t => t === 'dropship' || t === 'digital';
+    const isCat = t => t === 'dropship' || t === 'digital' || t === 'ep';
     const onlyDropship = (isCat(state.printTechnology) && !(state.printTechnology === 'digital' && state.autoSheets > 0)) || (hasCart && state.cart.every(i => isCat(i.printTechnology)));
     bRate.style.display = onlyDropship ? 'none' : '';
     bRate.textContent = 'Effective print rate: ₹' + effectiveRate + ' / sq in';

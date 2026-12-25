@@ -32,7 +32,7 @@ export const DROPSHIP_RATES = {
 export const baseRate = variant => (DROPSHIP_RATES[variant] ?? 0);
 
 /** Technologies that sell ready catalogue items (no design input / format) */
-export const CATALOG_TECHS = ['dropship', 'digital'];
+export const CATALOG_TECHS = ['dropship', 'digital', 'ep'];
 export const isCatalogTech = t => CATALOG_TECHS.includes(t);
 
 export const SIZE_RATE = { 'Logo': 25, 'Logo Only': 25, 'A4': 70, 'A3': 120, 'A2': 250 };

@@ -18,6 +18,7 @@ import {
 } from './deliveryEngine.js';
 import { generateQuote } from './quoteGenerator.js';
 import { lineTotal, describeOptions, isCatalogTech } from './dropshipEngine.js';
+import { calcEP, EP_SHEET_LABEL } from './epEngine.js';
 import { calcDigital, digitalPrintableArea } from './digitalEngine.js';
 import { gstOn } from './gstEngine.js';
 import {
@@ -713,7 +714,46 @@ function calculateAutoQuote(s, config) {
 // Dropship (ready products — rate per piece + print placements / add-ons)
 // ======================================================================
 
+// EP Stickers (Metallic Ink Transfer) — A4 sheets, Gold / Silver / Rose Gold
+function calculateEPQuote(s, config) {
+  const ep = s.ep || {};
+  const r = calcEP(ep.colour, ep.qty);
+  const weight = Math.max(0, Number(ep.weight) || 0);
+  const delivery = resolveDelivery(s, 0, r.sheets, weight, config);
+  const finalTotal = Math.ceil(r.subtotal + delivery.packagingCost + delivery.shippingCost);
+  const result = {
+    isValid: true,
+    validationError: null,
+    printCost: r.subtotal,
+    rateApplied: r.rate,
+    methodLabel: 'EP Stickers',
+    printBreakdown: `${r.variant} × ${r.sheets} sheet${r.sheets > 1 ? 's' : ''} (${EP_SHEET_LABEL})`,
+    conversionCost: 0,
+    conversionBreakdown: '',
+    ...delivery,
+    finalTotal,
+    digitalSummary: { lines: r.lines, subtotal: r.subtotal, sheets: r.sheets },
+    activePrintCost: r.subtotal,
+    activeConversionCost: 0,
+    printTechnology: s.printTechnology,
+    deliveryMethod: s.deliveryMethod,
+    courierFilter: s.courierFilter,
+    cart: s.cart,
+    dropshipQty: r.sheets,
+    autoSheets: null,
+    digitalPrintable: null,
+    autoDesigns: 0,
+    autoPieces: 0,
+    stickersPerSheet: 0,
+    effectiveRate: '0.00',
+    dropshipRate: r.rate,
+    dropshipItem: { variant: r.variant, qty: r.sheets, rate: r.rate, total: r.subtotal, options: r.options, autoSheets: null, autoPieces: 0, digital: null, ep: r },
+  };
+  return finalize(result, s, config);
+}
+
 function calculateDropshipQuote(s, config) {
+  if (s.printTechnology === 'ep') return calculateEPQuote(s, config);
   const tech = s.printTechnology === 'digital' ? 'digital' : 'dropship';
   const d = s[tech] || {};
   if (tech === 'digital') setActiveDigitalSheet('12x18');
