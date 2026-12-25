@@ -95,7 +95,9 @@ export function validateImageSize(img, maxWidth = MAX_PRINTABLE_WIDTH_INCHES, sh
       return {
         ...img,
         isValid: false,
-        error: `Width exceeds maximum printable size of ${maxWidth}".`,
+        error: shortSideFits
+          ? `Design is ${img.width}" × ${img.length}" — its shorter side is more than the ${maxWidth}" sheet width.`
+          : `Width ${img.width}" exceeds maximum printable size of ${maxWidth}".`,
         hasWarning: false,
         warning: null,
         requiresOverride: false,
