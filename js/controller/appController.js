@@ -68,7 +68,8 @@ export function onImagesUpdated(newImages) {
   if (newImages && newImages.length > 0) {
     // Re-check every image against the CURRENT technology's printable width
     // UV sheets are exactly 11" wide: allow a 0.1" rounding margin (same tolerance Fabric DTF uses for A3 / A4)
-    const images = newImages.map(img => validateImageSize(img, getImageWidthLimitFor(tech), isUV, isUV ? UV_FIT_TOLERANCE : 0));
+    const uvFit = isUV || tech === 'ep';   // EP Stickers sheet = same A4 11" × 8" as UV: designs may be turned, 0.1" margin
+    const images = newImages.map(img => validateImageSize(img, getImageWidthLimitFor(tech), uvFit, uvFit ? UV_FIT_TOLERANCE : 0));
 
     // Only pack images that are valid and have no unresolved size warning
     const validToPack = images.filter(img => img.isValid && (!img.hasWarning || img.isOverridden));

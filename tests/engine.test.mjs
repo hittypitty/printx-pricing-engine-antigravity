@@ -421,7 +421,7 @@ test('EP in cart: mixes with other items, product cost adds up', () => {
   assert.match(q.quoteText, /Rose Gold/);
 });
 
-test('EP: designs decide sheets — 2×2 ×100 on A4 11×8 (0.2" gap) = 15/sheet → 7 sheets Gold = ₹5800', () => {
+test('EP: designs decide sheets — 2×2 ×100 on A4 11×8 (same as UV A4, 2mm gap) = 15/sheet → 7 sheets Gold = ₹5800', () => {
   const q = calculateQuote({ ...base, printTechnology: 'ep', inputMode: 'manual-size', designTab: 'manual-size', ep: { colour: 'Gold', qty: 1 },
     manualSizes: [{ id: 'a', width: 2, height: 2, qty: 100 }] }, config);
   assert.equal(q.isValid, true);
@@ -440,6 +440,16 @@ test('EP: designs on 1 sheet with Rose Gold still charge 4 sheets; too-big desig
   const turned = calculateQuote({ ...base, printTechnology: 'ep', inputMode: 'manual-size', ep: { colour: 'Gold', qty: 1 },
     manualSizes: [{ id: 'a', width: 7.5, height: 10.5, qty: 1 }] }, config);
   assert.equal(turned.isValid, true); assert.equal(turned.autoSheets, 1);
+});
+
+test('EP packs exactly like UV DTF A4: 2×1 = 35 per sheet', () => {
+  const ms = [{ id: 'a', width: 2, height: 1, qty: 36 }];
+  const uv = calculateQuote({ ...base, printTechnology: 'uv_dtf', format: 'A4', inputMode: 'manual-size', manualSizes: [{ id: 'a', width: 2, height: 1, qty: 1 }] }, config);
+  const q = calculateQuote({ ...base, printTechnology: 'ep', inputMode: 'manual-size', ep: { colour: 'Silver', qty: 1 }, manualSizes: ms }, config);
+  assert.equal(uv.stickersPerSheet, 35);
+  assert.equal(q.stickersPerSheet, 35);
+  assert.equal(q.autoSheets, 2);
+  assert.equal(q.printCost, 1500);
 });
 
 console.log(`\n${passed} passed, ${failed} failed\n`);

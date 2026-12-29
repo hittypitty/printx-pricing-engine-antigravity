@@ -456,7 +456,7 @@ function validateAutoInputs(s, items, maxW) {
         return `Size ${i + 1}: enter both width and height (greater than 0).`;
       }
       // UV sheets: a design may be turned, so its SHORTER side must fit (with the 0.1" rounding margin)
-      const uvSheet = s.printTechnology === 'uv_dtf';
+      const uvSheet = s.printTechnology === 'uv_dtf' || s.printTechnology === 'ep';
       if (uvSheet ? Math.min(w, h) > maxW + UV_FIT_TOLERANCE : w > maxW) {
         return `Size ${i + 1}: width ${fmtIn(w)}" is too big — width must be ≤ ${maxW}".`;
       }
@@ -469,7 +469,7 @@ function validateAutoInputs(s, items, maxW) {
       return 'No valid designs to price. Please upload transparent PNG files.';
     }
     const imgLimit = getImageWidthLimitFor(s.printTechnology);
-    const uvSheet = s.printTechnology === 'uv_dtf';
+    const uvSheet = s.printTechnology === 'uv_dtf' || s.printTechnology === 'ep';
     const tooBig = items.find(img => (uvSheet ? Math.min(img.width, img.length) > imgLimit + UV_FIT_TOLERANCE : img.width > imgLimit));
     if (tooBig) {
       return `${tooBig.name || 'Design'} (${fmtIn(tooBig.width)}" × ${fmtIn(tooBig.length)}") is too big — width must be ≤ ${imgLimit}".`;
@@ -725,7 +725,8 @@ function calculateEPQuote(s, config) {
     if (touched) {
       const err = validateAutoInputs(s, items, EP_SHEET.w);
       if (err) return buildInvalid(err, s, config);
-      const packed = calculateUVDTFSheets(items, EP_SHEET.w, EP_SHEET.h, getPackingMarginFor('ep'), 0);
+      // Same packing as UV DTF A4 (2mm gap, 0.1" fit margin) — the sheet is the same 11" × 8"
+      const packed = calculateUVDTFSheets(items, EP_SHEET.w, EP_SHEET.h);
       if (!Number.isFinite(packed.totalSheets)) {
         return buildInvalid(`A design doesn't fit on the EP sheet (${EP_SHEET.w}" × ${EP_SHEET.h}"). Please reduce the size.`, s, config);
       }

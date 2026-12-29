@@ -63,5 +63,5 @@ export function getImageWidthLimitFor(tech) {
  * UV DTF uses 2mm, others 0.2".
  */
 export function getPackingMarginFor(tech) {
-  return tech === 'uv_dtf' ? 0.0787 : 0.2;
+  return (tech === 'uv_dtf' || tech === 'ep') ? 0.0787 : 0.2;
 }
