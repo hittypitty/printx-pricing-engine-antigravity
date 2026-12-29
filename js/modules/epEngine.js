@@ -9,6 +9,7 @@
  */
 
 export const EP_SHEET_LABEL = 'A4 (11" × 8")';
+export const EP_SHEET = { w: 11, h: 8 };   // designs are packed on this sheet (turned if that fits better)
 export const EP_PRODUCTION_TIME = '7-10 working days';
 export const EP_EXAMPLES_URL = 'https://www.instagram.com/stories/highlights/18004046855852354/';
 

@@ -51,7 +51,7 @@ function buildHTML(state) {
   const metricSubText = hasCart
     ? `${state.cart.reduce((sum, item) => sum + (item.isSheetFormat ? item.quantity : 1), 0)} items total`
     : (isUVAuto && state.printTechnology === 'digital' ? `${state.stickersPerSheet || 0} pcs / sheet · @ ₹${state.dropshipRate || 0} / sheet`
-      : state.printTechnology === 'ep' ? `${(state.ep && state.ep.colour) || 'Gold'} · A4 (11" × 8")`
+      : state.printTechnology === 'ep' ? `${state.autoSheets ? (state.stickersPerSheet || 0) + ' pcs / sheet · ' : ''}${(state.ep && state.ep.colour) || 'Gold'} · A4 (11" × 8")`
       : isDropship
       ? '@ ₹' + (state.dropshipRate || 0) + (state.printTechnology === 'digital' ? ' / sheet' : ' / pc')
       : isAuto
@@ -159,7 +159,7 @@ function updateDOM(container, state) {
     const isAuto = state.inputMode === 'image' || state.inputMode === 'manual-size';
     metricSub.textContent = hasCart
       ? `${state.cart.reduce((sum, item) => sum + (item.isSheetFormat ? item.quantity : 1), 0)} items total`
-      : (isUVAuto && state.printTechnology === 'digital' ? `${state.stickersPerSheet || 0} pcs / sheet · @ ₹${state.dropshipRate || 0} / sheet` : state.printTechnology === 'ep' ? `${(state.ep && state.ep.colour) || 'Gold'} · A4 (11" × 8")` : isDropship ? '@ ₹' + (state.dropshipRate || 0) + (state.printTechnology === 'digital' ? ' / sheet' : ' / pc') : isAuto
+      : (isUVAuto && state.printTechnology === 'digital' ? `${state.stickersPerSheet || 0} pcs / sheet · @ ₹${state.dropshipRate || 0} / sheet` : state.printTechnology === 'ep' ? `${state.autoSheets ? (state.stickersPerSheet || 0) + ' pcs / sheet · ' : ''}${(state.ep && state.ep.colour) || 'Gold'} · A4 (11" × 8")` : isDropship ? '@ ₹' + (state.dropshipRate || 0) + (state.printTechnology === 'digital' ? ' / sheet' : ' / pc') : isAuto
           ? (state.printTechnology === 'uv_dtf'
               ? `${state.stickersPerSheet || 0} pcs / sheet`
               : `${state.stickersPerSheet || 0} pcs / meter`

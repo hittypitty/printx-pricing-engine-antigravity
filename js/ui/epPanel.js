@@ -24,6 +24,7 @@ export function init(container) {
     const ep = state.ep || {};
     if (ep.colour !== lastColour || !mount.querySelector('#ep-colour')) render();
     else refreshSummary();
+    syncAuto(state);
   });
 }
 
@@ -71,13 +72,29 @@ function render() {
       </div>
     </div>`;
   refreshSummary();
+  syncAuto(getState());
+}
+
+// When designs are entered, the sheet count comes from them (read-only box)
+function syncAuto(state) {
+  const input = mount.querySelector('#ep-qty');
+  if (!input) return;
+  const auto = state.printTechnology === 'ep' && state.autoSheets ? state.autoSheets : null;
+  input.disabled = !!auto;
+  if (auto) input.value = String(Math.max(auto, state.dropshipQty || auto));
+  else if (document.activeElement !== input) input.value = String((state.ep && state.ep.qty) || 1);
 }
 
 function refreshSummary() {
   const box = mount.querySelector('#ep-summary');
   if (!box) return;
-  const ep = getState().ep || {};
-  const r = calcEP(ep.colour, ep.qty);
+  const st = getState();
+  const ep = st.ep || {};
+  if (!st.isValid && st.validationError) {
+    box.innerHTML = `<div class="ds-line" style="color:#dc2626;"><span>⚠ ${esc(st.validationError)}</span></div>`;
+    return;
+  }
+  const r = calcEP(ep.colour, (st.printTechnology === 'ep' && st.autoSheets) || ep.qty);
   box.innerHTML = `
     ${r.lines.map(l => `<div class="ds-line"><span>${esc(l.label)}</span><span>₹${l.amount}</span></div>`).join('')}
     <div class="ds-line ds-total"><span>${esc(r.colour)} · ${r.sheets} sheet${r.sheets > 1 ? 's' : ''}</span><span>₹${r.subtotal}</span></div>

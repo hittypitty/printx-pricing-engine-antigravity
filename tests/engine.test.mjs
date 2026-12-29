@@ -421,5 +421,26 @@ test('EP in cart: mixes with other items, product cost adds up', () => {
   assert.match(q.quoteText, /Rose Gold/);
 });
 
+test('EP: designs decide sheets — 2×2 ×100 on A4 11×8 (0.2" gap) = 15/sheet → 7 sheets Gold = ₹5800', () => {
+  const q = calculateQuote({ ...base, printTechnology: 'ep', inputMode: 'manual-size', designTab: 'manual-size', ep: { colour: 'Gold', qty: 1 },
+    manualSizes: [{ id: 'a', width: 2, height: 2, qty: 100 }] }, config);
+  assert.equal(q.isValid, true);
+  assert.equal(q.autoSheets, 7); assert.equal(q.stickersPerSheet, 15);
+  assert.equal(q.printCost, 5800);
+  assert.match(q.quoteText, /100 piece\(s\) packed on 7 sheet\(s\)/);
+});
+
+test('EP: designs on 1 sheet with Rose Gold still charge 4 sheets; too-big design is blocked', () => {
+  const q = calculateQuote({ ...base, printTechnology: 'ep', inputMode: 'manual-size', ep: { colour: 'Rose Gold', qty: 4 },
+    manualSizes: [{ id: 'a', width: 3, height: 3, qty: 2 }] }, config);
+  assert.equal(q.autoSheets, 1); assert.equal(q.printCost, 3200);
+  const big = calculateQuote({ ...base, printTechnology: 'ep', inputMode: 'manual-size', ep: { colour: 'Gold', qty: 1 },
+    manualSizes: [{ id: 'a', width: 10, height: 10, qty: 1 }] }, config);
+  assert.equal(big.isValid, false);
+  const turned = calculateQuote({ ...base, printTechnology: 'ep', inputMode: 'manual-size', ep: { colour: 'Gold', qty: 1 },
+    manualSizes: [{ id: 'a', width: 7.5, height: 10.5, qty: 1 }] }, config);
+  assert.equal(turned.isValid, true); assert.equal(turned.autoSheets, 1);
+});
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);

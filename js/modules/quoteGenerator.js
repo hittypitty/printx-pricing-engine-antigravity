@@ -151,6 +151,7 @@ export function generateQuote(state) {
     lines.push('Here is the quote for your EP (Metallic Ink Transfer) stickers requirement:');
     lines.push(`🛍️ Product: EP Stickers — ${r.colour}`);
     lines.push(`📐 Sheet size: ${EP_SHEET_LABEL}`);
+    if (dropshipItem.autoSheets) lines.push(`📐 Designs: ${dropshipItem.autoPieces} piece(s) packed on ${dropshipItem.autoSheets} sheet(s)`);
     lines.push(`📦 Sheets: ${r.sheets}`);
     r.lines.forEach(l => lines.push(`   • ${l.label}: ₹${fmtMoney(l.amount)}`));
     lines.push(`💵 Product Cost: ₹${Math.ceil(printCost)}`);

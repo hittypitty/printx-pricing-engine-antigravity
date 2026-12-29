@@ -18,7 +18,7 @@ import {
 } from './deliveryEngine.js';
 import { generateQuote } from './quoteGenerator.js';
 import { lineTotal, describeOptions, isCatalogTech } from './dropshipEngine.js';
-import { calcEP, EP_SHEET_LABEL } from './epEngine.js';
+import { calcEP, EP_SHEET_LABEL, EP_SHEET } from './epEngine.js';
 import { calcDigital, digitalPrintableArea } from './digitalEngine.js';
 import { gstOn } from './gstEngine.js';
 import {
@@ -717,7 +717,25 @@ function calculateAutoQuote(s, config) {
 // EP Stickers (Metallic Ink Transfer) — A4 sheets, Gold / Silver / Rose Gold
 function calculateEPQuote(s, config) {
   const ep = s.ep || {};
-  const r = calcEP(ep.colour, ep.qty);
+  // Designs (uploaded images / manual sizes) decide how many A4 sheets are needed
+  let autoSheets = null, perSheetCapacity = 0, autoDesigns = 0, autoPieces = 0;
+  if (s.inputMode === 'image' || s.inputMode === 'manual-size') {
+    const items = getAutoItems(s);
+    const touched = (s.images || []).length > 0 || (s.manualSizes || []).some(m => m.width !== '' || m.height !== '');
+    if (touched) {
+      const err = validateAutoInputs(s, items, EP_SHEET.w);
+      if (err) return buildInvalid(err, s, config);
+      const packed = calculateUVDTFSheets(items, EP_SHEET.w, EP_SHEET.h, getPackingMarginFor('ep'), 0);
+      if (!Number.isFinite(packed.totalSheets)) {
+        return buildInvalid(`A design doesn't fit on the EP sheet (${EP_SHEET.w}" × ${EP_SHEET.h}"). Please reduce the size.`, s, config);
+      }
+      autoSheets = packed.totalSheets;
+      perSheetCapacity = packed.stickersPerSheet || 0;
+      autoDesigns = items.length;
+      autoPieces = items.reduce((n, it) => n + (Number(it.quantity) || 1), 0);
+    }
+  }
+  const r = calcEP(ep.colour, autoSheets || ep.qty);
   const weight = Math.max(0, Number(ep.weight) || 0);
   const delivery = resolveDelivery(s, 0, r.sheets, weight, config);
   const finalTotal = Math.ceil(r.subtotal + delivery.packagingCost + delivery.shippingCost);
@@ -740,14 +758,14 @@ function calculateEPQuote(s, config) {
     courierFilter: s.courierFilter,
     cart: s.cart,
     dropshipQty: r.sheets,
-    autoSheets: null,
+    autoSheets,
     digitalPrintable: null,
-    autoDesigns: 0,
-    autoPieces: 0,
-    stickersPerSheet: 0,
+    autoDesigns,
+    autoPieces,
+    stickersPerSheet: autoSheets ? (perSheetCapacity || Math.ceil(autoPieces / autoSheets)) : 0,
     effectiveRate: '0.00',
     dropshipRate: r.rate,
-    dropshipItem: { variant: r.variant, qty: r.sheets, rate: r.rate, total: r.subtotal, options: r.options, autoSheets: null, autoPieces: 0, digital: null, ep: r },
+    dropshipItem: { variant: r.variant, qty: r.sheets, rate: r.rate, total: r.subtotal, options: r.options, autoSheets, autoPieces, digital: null, ep: r },
   };
   return finalize(result, s, config);
 }

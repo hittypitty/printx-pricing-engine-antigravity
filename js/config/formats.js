@@ -39,8 +39,10 @@ let activeDigitalSheet = DEFAULT_DIGITAL_SHEET;
 export function setActiveDigitalSheet(key) { activeDigitalSheet = DIGITAL_SHEETS[key] ? key : DEFAULT_DIGITAL_SHEET; }
 export function getDigitalSheet(key) { return DIGITAL_SHEETS[key || activeDigitalSheet] || DIGITAL_SHEETS[DEFAULT_DIGITAL_SHEET]; }
 
+export const EP_SHEET_WIDTH = 11;   // EP Stickers: A4 11" × 8"
 export function getPrintableWidthFor(tech) {
   if (tech === 'digital') return getDigitalSheet().w;
+  if (tech === 'ep') return EP_SHEET_WIDTH;
   if (tech === 'uv_dtf') return UV_SHEET_WIDTH;
   if (tech === 'sublimation') return SUBLIMATION_WIDTH;
   return PRINTABLE_WIDTH;
@@ -52,6 +54,7 @@ export function getPrintableWidthFor(tech) {
  */
 export function getImageWidthLimitFor(tech) {
   if (tech === 'digital') return getDigitalSheet().w;
+  if (tech === 'ep') return EP_SHEET_WIDTH;
   return tech === 'uv_dtf' ? UV_SHEET_WIDTH : PRINTABLE_WIDTH;
 }
 

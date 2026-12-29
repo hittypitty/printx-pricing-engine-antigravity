@@ -157,7 +157,7 @@ function buildHTML(state) {
       </div>
     </div>
 
-    <div class="card" id="design-card" style="display: ${(tech === 'dropship' || tech === 'ep') ? 'none' : 'block'};">
+    <div class="card" id="design-card" style="display: ${tech === 'dropship' ? 'none' : 'block'};">
       <div class="card-header">
         <h2 class="card-title">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="card-icon">
@@ -568,7 +568,7 @@ function updateDOM(container, state) {
   const printDetailsCard = container.querySelector('#print-details-card');
   const dropshipMount = container.querySelector('#dropship-mount');
   const epMount = container.querySelector('#ep-mount');
-  if (designCard) designCard.style.display = (tech === 'dropship' || tech === 'ep') ? 'none' : 'block';
+  if (designCard) designCard.style.display = tech === 'dropship' ? 'none' : 'block';
   if (printDetailsCard) printDetailsCard.style.display = (isDropshipTech || tech === 'ep') ? 'none' : 'block';
   if (dropshipMount) dropshipMount.style.display = isDropshipTech ? 'block' : 'none';
   if (epMount) epMount.style.display = tech === 'ep' ? 'block' : 'none';

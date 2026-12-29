@@ -322,7 +322,7 @@ export function updateDropship(partial) {
 function addEPToCart() {
   const s = getState();
   const ep = s.ep || {};
-  const r = calcEP(ep.colour, ep.qty);
+  const r = calcEP(ep.colour, s.autoSheets || ep.qty);
   const cartItem = {
     id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
     printTechnology: 'ep',
@@ -342,11 +342,17 @@ function addEPToCart() {
     totalSqInches: 0,
     length: 0,
     pricingWidth: 0,
-    designCount: 0,
+    designCount: s.autoDesigns || 0,
     weight: Math.max(0, Number(ep.weight) || 0),
   };
   const c = findEPColour(r.colour);
-  update({ cart: [...(s.cart || []), cartItem], ep: { ...ep, qty: c.minSheets || 1 } });
+  (s.images || []).forEach(img => { if (img.dataUrl) URL.revokeObjectURL(img.dataUrl); });
+  update({
+    cart: [...(s.cart || []), cartItem],
+    ep: { ...ep, qty: c.minSheets || 1 },
+    images: [], manualSizes: [{ id: 'default-ms-1', width: '', height: '', qty: 1 }],
+    inputMode: 'manual', computedImageLength: 0, computedImageWidth: 0,
+  });
   recalculate();
 }
 
