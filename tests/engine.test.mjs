@@ -391,15 +391,14 @@ test('EP: bad sheet input counts as 1 sheet', () => {
   assert.equal(ep.calcEP('Gold', 2.7).sheets, 2);
 });
 
-test('EP quote: pickup total + quote text (A4 11×8, 7-10 days, GST extra)', () => {
+test('EP quote: pickup total + quote text (A4 11×8, no extra notes)', () => {
   const q = calculateQuote({ ...base, printTechnology: 'ep', ep: { colour: 'Gold', qty: 3, weight: 0.1 } }, config);
   assert.equal(q.isValid, true);
   assert.equal(q.printCost, 2600);
   assert.equal(q.finalTotal, 2600);
   assert.match(q.quoteText, /EP Stickers — Gold/);
   assert.match(q.quoteText, /A4 \(11" × 8"\)/);
-  assert.match(q.quoteText, /7-10 working days/);
-  assert.match(q.quoteText, /GST extra/);
+  assert.doesNotMatch(q.quoteText, /7-10 working days|GST extra|instagram/);
   assert.match(q.quoteText, /Final Total: ₹2600/);
 });
 

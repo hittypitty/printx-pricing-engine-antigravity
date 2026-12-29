@@ -3,7 +3,7 @@
  * Pure function module — takes state, returns formatted string.
  */
 
-import { EP_SHEET_LABEL, EP_PRODUCTION_TIME, EP_EXAMPLES_URL } from './epEngine.js';
+import { EP_SHEET_LABEL } from './epEngine.js';
 
 /**
  * Generate the client-facing quote message.
@@ -23,14 +23,6 @@ export function generateQuote(state) {
     printTechnology, uvPrintType, cart, dropshipItem,
     gstAddTotal, gstIncludedTotal, gstBaseTotal
   } = state;
-
-  // EP Stickers terms (production time, examples; GST is extra unless the GST option is used)
-  const epNotes = () => {
-    const out = ['', `⏳ Production time: ${EP_PRODUCTION_TIME}`];
-    if (!(gstAddTotal > 0) && !(gstIncludedTotal > 0)) out.push('🧾 GST extra');
-    out.push(`✨ EP sticker examples: ${EP_EXAMPLES_URL}`);
-    return out;
-  };
 
   // GST / Tax section (Digital Printing only; "Add" is charged on top, "Inclusive" is already inside the amount)
   const gstLines = () => {
@@ -132,7 +124,6 @@ export function generateQuote(state) {
 
     lines.push('');
     lines.push(`💰 *Final Total: ₹${Math.ceil(finalTotal)}*`);
-    if (hasEP) epNotes().forEach(l => lines.push(l));
     
     if (deliveryMethod === 'courier') {
       lines.push('');
@@ -173,7 +164,6 @@ export function generateQuote(state) {
     }
     lines.push('');
     lines.push(`💰 *Final Total: ₹${Math.ceil(finalTotal)}*`);
-    epNotes().forEach(l => lines.push(l));
     if (deliveryMethod === 'courier') {
       lines.push('');
       lines.push('📦 _Note:_');
